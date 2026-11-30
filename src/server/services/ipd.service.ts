@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api";
 import { nextId } from "@/lib/ids";
@@ -1760,11 +1761,51 @@ export async function addForgottenBill(
     }
   }
 
+  // Create LabTest records so tests show up in the Labs portal bench/queue for sample collection, entry, and printing.
+  const existingTest = await prisma.labTest.findFirst({
+    where: { admissionId: adm.id },
+    select: { orderGroupId: true, referringDoctorId: true, referringName: true },
+  });
+  const orderGroupId = existingTest?.orderGroupId ?? randomUUID();
+  const referringDoctorId = existingTest?.referringDoctorId ?? null;
+  const referringName = existingTest?.referringName ?? "Hospital";
+
+  const createdLabTests: { catalogId: string; labTestId: string }[] = [];
+  for (const c of catalog) {
+    const t = await prisma.labTest.create({
+      data: {
+        orderGroupId,
+        patientId: adm.patientId,
+        admissionId: adm.id,
+        appointmentId: null,
+        referringDoctorId,
+        referringName,
+        catalogId: c.id,
+        testName: c.name,
+        priceAtOrder: c.price,
+        status: "PENDING",
+        orderedAt: billDate ?? undefined,
+      },
+      select: { id: true, catalogId: true },
+    });
+    createdLabTests.push({ catalogId: c.id, labTestId: t.id });
+  }
+
+  const labTestByCatalog = new Map(createdLabTests.map((x) => [x.catalogId, x.labTestId]));
+  const linesWithLab = catalog.map((c) => ({
+    description: c.name,
+    qty: 1,
+    unitPrice: Number(c.price.toString()),
+    gstRatePct: Number(c.gstRatePct?.toString() ?? 0),
+    hsnSac: c.code ?? undefined,
+    labTestId: labTestByCatalog.get(c.id),
+  }));
+
   const tendered = (input.payments ?? []).reduce((s, p) => s + p.amount, 0);
   const invoice = await createInvoice(
     actor,
     {
-      patientId: adm.patientId, source: "LAB", admissionId: adm.id, lines,
+      patientId: adm.patientId, source: "LAB", admissionId: adm.id, lines: linesWithLab,
       discountAmount: input.discountAmount, payments: input.payments, billDate,
       notes: `Inpatient ${adm.ipNumber} - added from the stay sheet, ${tendered > 0 ? "paid" : "due"}`,
       notify: false,
@@ -1774,10 +1815,15 @@ export async function addForgottenBill(
   if (old) await settleOldStayBill(actor, invoice.id, { ipNumber: adm.ipNumber, paidOn, paidAt: billDate, mode: lastMode(input.payments), before: new Set() }, ctx);
   await logAudit(actor, {
     action: "FORGOTTEN_BILL_ADDED", targetTable: "Invoice", targetId: invoice.id,
-    meta: { ipNumber: adm.ipNumber, receiptNo: invoice.receiptNo, source: "LAB", tests: lines.length },
+    meta: { ipNumber: adm.ipNumber, receiptNo: invoice.receiptNo, source: "LAB", tests: linesWithLab.length },
     ...ctx,
   });
-  await publishLive([TOPICS.IPD, TOPICS.RECEPTION, TOPICS.INSURANCE, TOPICS.ADMIN], EVENTS.INVOICE_RAISED);
+  await publishLive([TOPICS.IPD, TOPICS.RECEPTION, TOPICS.INSURANCE, TOPICS.ADMIN, TOPICS.LABS], EVENTS.INVOICE_RAISED);
+  await publishLive(
+    [TOPICS.LABS, TOPICS.RECEPTION, TOPICS.IPD, TOPICS.ADMIN],
+    EVENTS.LAB_ORDERED,
+    createdLabTests.length
+  );
   return { invoiceId: invoice.id, receiptNo: invoice.receiptNo, total: invoice.totalAmount };
 }
 
