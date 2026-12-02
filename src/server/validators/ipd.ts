@@ -291,3 +291,8 @@ export const zeroBalanceSchema = z.object({
   paidOn: z.enum(["BILL_DATE", "TODAY"]).default("BILL_DATE"),
   reference: z.string().trim().max(80).optional(),
 });
+
+export const returnToStaySchema = z.object({
+  reason: z.string().trim().max(300).optional().or(z.literal("")),
+  bedId: z.string().trim().min(1).optional(),
+});

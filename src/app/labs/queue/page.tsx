@@ -239,17 +239,17 @@ export default function LabQueuePage() {
 
   return (
     <PortalScroll>
-      <div data-rise className="surface dotgrid mb-6 flex flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <div data-rise className="surface dotgrid mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="font-serif-p text-[22px] font-semibold text-[var(--p-ink)]">Test queue</h1>
           <p className="mt-1 text-[13px] text-[var(--p-muted)]">
             One row per order. Open it to enter results for every test on it, switching between them as each comes off.
           </p>
         </div>
-        <div className="flex gap-1 rounded-md border border-[var(--p-border)] bg-white p-1">
+        <div className="flex gap-1 rounded-lg border border-[#e5e5e5] bg-[#f5f5f4] p-1">
           {(["PENDING", "COMPLETED", "ALL"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${filter === f ? "bg-[var(--p-teal)] text-white" : "text-[var(--p-muted)] hover:text-[var(--p-ink)]"}`}>
+              className={`rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${filter === f ? "bg-[#111111] text-white" : "text-[#737373] hover:text-[#111111]"}`}>
               {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()}
             </button>
           ))}
@@ -264,13 +264,31 @@ export default function LabQueuePage() {
 
       <div data-rise className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative min-w-[240px] flex-1">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--p-muted)]">
+            <Icon name="search" size={15} />
+          </span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search patient name, Jeeva ID, phone, test name, doctor..."
-            className="w-full rounded-lg border border-[var(--p-border)] bg-white px-3.5 py-2 text-sm text-[var(--p-ink)] outline-none transition-colors focus:border-[var(--p-teal)]"
+            className="w-full rounded-lg border border-[var(--p-border)] bg-white py-2.5 pl-10 pr-9 text-sm text-[var(--p-ink)] outline-none transition-colors focus:border-[#111111]"
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              title="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[12px] text-[var(--p-muted)] hover:bg-[#f5f5f4] hover:text-[#111111]"
+            >
+              ✕
+            </button>
+          )}
         </div>
+        {!loading && (
+          <span className="rounded-full border border-[#e5e5e5] bg-white px-3 py-1.5 text-[12px] font-medium text-[#737373] tabular-nums">
+            {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}
+          </span>
+        )}
       </div>
 
       {/* Saved, and every report is one click away. Not auto-opened: a popup

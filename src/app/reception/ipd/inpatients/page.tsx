@@ -426,30 +426,30 @@ export default function InpatientsPage() {
         <SearchParamsHandler onParams={onUrlParams} />
       </Suspense>
 
-      <div data-rise className="surface dotgrid mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <div data-rise className="dotgrid mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e5e5e5] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div>
-          <h1 className="font-serif-p text-[22px] font-semibold text-[var(--p-ink)]">IP Admissions &amp; Inpatients</h1>
-          <p className="mt-1 text-[14px] text-[var(--p-muted)]">
+          <h1 className="text-[21px] font-semibold tracking-tight text-[#111111]">IP Admissions &amp; Inpatients</h1>
+          <p className="mt-1 text-[13.5px] text-[#737373]">
             Search all admitted patients by mobile number, IP number, OP / UHID, name, and admission dates.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/ipd" className="inline-flex items-center gap-2 rounded-lg border border-[var(--p-border)] px-3.5 py-2 text-sm font-medium text-[var(--p-blue)] hover:border-[var(--p-blue)]">
-            <Icon name="bed" size={15} /> Bed board
+          <Link href="/ipd" className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5e5e5] bg-white px-3.5 py-2 text-[13px] font-medium text-[#404040] transition-colors hover:border-[#111111] hover:text-[#111111]">
+            <Icon name="bed" size={14} /> Bed board
           </Link>
-          <Link href="/ipd/charges" className="inline-flex items-center gap-2 rounded-lg border border-[var(--p-border)] px-3.5 py-2 text-sm font-medium text-[var(--p-ink)] hover:border-[var(--p-ink)]">
-            <Icon name="receipt" size={15} /> IPD charges
+          <Link href="/ipd/charges" className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5e5e5] bg-white px-3.5 py-2 text-[13px] font-medium text-[#404040] transition-colors hover:border-[#111111] hover:text-[#111111]">
+            <Icon name="receipt" size={14} /> IPD charges
           </Link>
         </div>
       </div>
 
       {/* ── SEARCH & FILTER CONTROLS ── */}
-      <div data-rise className="surface mb-5 p-5">
-        <div className="flex flex-col gap-4">
+      <div data-rise className="mb-5 rounded-xl border border-[#e5e5e5] bg-[#f5f5f4] p-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="flex flex-col gap-4 rounded-lg border border-[#e5e5e5] bg-white p-4">
           {/* Top row: Status tabs + Date presets */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Status tabs */}
-            <div className="flex items-center gap-1 rounded-lg border border-[var(--p-border)] bg-[var(--p-bg)] p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-[#e5e5e5] bg-[#f5f5f4] p-1">
               {([
                 { k: "ADMITTED", label: "Currently Admitted" },
                 { k: "DISCHARGED", label: "Discharged / Closed" },
@@ -463,15 +463,15 @@ export default function InpatientsPage() {
                   <button
                     key={tab.k}
                     onClick={() => setStatusTab(tab.k)}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
                       statusTab === tab.k
-                        ? "bg-white font-semibold text-[var(--p-blue)] shadow-sm"
-                        : "text-[var(--p-muted)] hover:text-[var(--p-ink)]"
+                        ? "bg-white font-semibold text-[#111111] shadow-2xs"
+                        : "text-[#737373] hover:text-[#111111]"
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono ${
-                      statusTab === tab.k ? "bg-[var(--p-blue-soft)] text-[var(--p-blue-deep)]" : "bg-black/5 text-[var(--p-muted)]"
+                    <span className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                      statusTab === tab.k ? "bg-[#111111] text-white" : "bg-black/5 text-[#737373]"
                     }`}>
                       {count}
                     </span>
@@ -482,7 +482,7 @@ export default function InpatientsPage() {
 
             {/* Quick date presets */}
             <div className="flex flex-wrap items-center gap-1 text-[12px]">
-              <span className="mr-1 font-medium text-[var(--p-muted)]">Admitted:</span>
+              <span className="mr-1 font-medium text-[#737373]">Admitted:</span>
               {[
                 { k: "today", label: "Today" },
                 { k: "yesterday", label: "Yesterday" },
@@ -500,8 +500,8 @@ export default function InpatientsPage() {
                     onClick={() => setDatePreset(p.k as any)}
                     className={`rounded-md px-2.5 py-1 transition-colors ${
                       isSelected
-                        ? "bg-[var(--p-blue-soft)] font-semibold text-[var(--p-blue-deep)]"
-                        : "border border-[var(--p-border)] bg-white text-[var(--p-text)] hover:border-[var(--p-blue)]"
+                        ? "bg-[#111111] font-semibold text-white"
+                        : "border border-[#e5e5e5] bg-white text-[#404040] hover:border-[#111111] hover:text-[#111111]"
                     }`}
                   >
                     {p.label}
@@ -515,19 +515,19 @@ export default function InpatientsPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             {/* Search Input (spans 6 cols on md) */}
             <div className="relative md:col-span-6">
-              <div className="flex items-center gap-2 rounded-lg border border-[var(--p-border)] bg-white px-3 py-2 text-sm focus-within:border-[var(--p-blue)]">
-                <Icon name="search" size={16} className="shrink-0 text-[var(--p-muted)]" />
+              <div className="flex items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 py-2 text-sm focus-within:border-[#111111]">
+                <Icon name="search" size={16} className="shrink-0 text-[#737373]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by mobile, IP no., OP no. (UHID), or patient name…"
-                  className="w-full bg-transparent text-[13.5px] text-[var(--p-ink)] outline-none placeholder:text-[var(--p-muted)]"
+                  className="w-full bg-transparent text-[13.5px] text-[#111111] outline-none placeholder:text-[#a3a3a3]"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
-                    className="rounded p-0.5 text-[var(--p-muted)] hover:bg-[var(--p-bg)] hover:text-[var(--p-ink)]"
+                    className="rounded p-0.5 text-[#737373] hover:bg-[#f5f5f4] hover:text-[#111111]"
                     title="Clear search"
                   >
                     ✕
@@ -541,7 +541,7 @@ export default function InpatientsPage() {
               <select
                 value={searchField}
                 onChange={(e) => setSearchField(e.target.value as any)}
-                className="w-full rounded-lg border border-[var(--p-border)] bg-white px-2.5 py-2 text-[13px] text-[var(--p-ink)] outline-none focus:border-[var(--p-blue)]"
+                className="w-full rounded-lg border border-[#e5e5e5] bg-white px-2.5 py-2 text-[13px] text-[#111111] outline-none focus:border-[#111111]"
               >
                 <option value="ALL">All Fields</option>
                 <option value="MOBILE">Mobile Phone</option>
@@ -561,7 +561,7 @@ export default function InpatientsPage() {
                   placeholder="From date"
                 />
               </div>
-              <span className="text-[12px] font-medium text-[var(--p-muted)]">to</span>
+              <span className="text-[12px] font-medium text-[#737373]">to</span>
               <div className="w-1/2">
                 <PortalDatePicker
                   value={toDate}
@@ -573,7 +573,7 @@ export default function InpatientsPage() {
               {(fromDate || toDate) && (
                 <button
                   onClick={() => { setFromDate(""); setToDate(""); }}
-                  className="rounded-lg border border-[var(--p-border)] bg-white px-2 py-2 text-[12px] text-[var(--p-muted)] hover:text-[var(--p-ink)]"
+                  className="rounded-lg border border-[#e5e5e5] bg-white px-2 py-2 text-[12px] text-[#737373] hover:border-[#111111] hover:text-[#111111]"
                   title="Clear dates"
                 >
                   ✕
@@ -584,34 +584,34 @@ export default function InpatientsPage() {
 
           {/* Active filter chips & Reset */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--p-border)] pt-3 text-[12.5px]">
-              <div className="flex flex-wrap items-center gap-2 text-[var(--p-muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#f0f0f0] pt-3 text-[12.5px]">
+              <div className="flex flex-wrap items-center gap-2 text-[#737373]">
                 <span>Active filters:</span>
                 {searchQuery && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-blue-soft)] px-2.5 py-0.5 font-medium text-[var(--p-blue-deep)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-2.5 py-0.5 font-medium text-[#111111]">
                     {searchField === "ALL" ? "Search" : searchField}: &quot;{searchQuery}&quot;
                     <button onClick={() => setSearchQuery("")} className="hover:opacity-75">✕</button>
                   </span>
                 )}
                 {(fromDate || toDate) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-blue-soft)] px-2.5 py-0.5 font-medium text-[var(--p-blue-deep)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-2.5 py-0.5 font-medium text-[#111111]">
                     Dates: {fromDate || "any"} → {toDate || "any"}
                     <button onClick={() => { setFromDate(""); setToDate(""); }} className="hover:opacity-75">✕</button>
                   </span>
                 )}
                 {statusTab !== "ADMITTED" && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-bg)] px-2.5 py-0.5 font-medium text-[var(--p-ink)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-2.5 py-0.5 font-medium text-[#111111]">
                     Status: {statusTab === "DISCHARGED" ? "Discharged" : "All"}
                     <button onClick={() => setStatusTab("ADMITTED")} className="hover:opacity-75">✕</button>
                   </span>
                 )}
-                <span className="text-[var(--p-muted)]">
+                <span className="text-[#737373]">
                   ({filteredRows.length} patient{filteredRows.length === 1 ? "" : "s"} found)
                 </span>
               </div>
               <button
                 onClick={resetFilters}
-                className="text-[12px] font-medium text-[var(--p-blue)] hover:underline"
+                className="text-[12px] font-medium text-[#111111] underline decoration-[#d4d4d4] underline-offset-2 hover:decoration-[#111111]"
               >
                 Reset all filters
               </button>
@@ -622,140 +622,143 @@ export default function InpatientsPage() {
 
       {error && !dischargeOf && <div data-rise className="mb-4 rounded-lg border border-[var(--p-rose)]/25 bg-[var(--p-rose-soft)] px-4 py-3 text-[14px] text-[var(--p-rose)]">{error}</div>}
 
-      <section data-rise className="surface overflow-hidden">
+      <section data-rise className="rounded-xl border border-[#e5e5e5] bg-[#f5f5f4] p-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="flex items-center justify-between px-3 py-2">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[12.5px] font-semibold text-[#111111]">
+              {statusTab === "DISCHARGED" ? "Discharged stays" : statusTab === "ALL" ? "All admissions" : "Active inpatients"}
+            </h3>
+            <span className="rounded-full border border-[#e5e5e5] bg-white px-2 py-0.2 text-[10.5px] font-medium text-[#737373] tabular-nums">
+              {filteredRows.length} {filteredRows.length === 1 ? "patient" : "patients"}
+            </span>
+          </div>
+        </div>
+        <div className="rounded-lg border border-[#e5e5e5] bg-white">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-[14px] text-[var(--p-muted)]"><Spinner /> Loading…</div>
+          <div className="flex items-center justify-center gap-2 py-16 text-[14px] text-[#737373]"><Spinner /> Loading…</div>
         ) : filteredRows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-full border border-[var(--p-border)] text-[var(--p-muted)]">
+          <div className="dotgrid flex flex-col items-center justify-center rounded-lg py-16 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-full border border-[#e5e5e5] bg-white text-[#737373]">
               <Icon name="search" size={20} />
             </span>
-            <p className="mt-3 text-[15px] font-semibold text-[var(--p-ink)]">No admitted patients match your filters.</p>
-            <p className="mt-1 max-w-sm text-[13px] text-[var(--p-muted)]">
+            <p className="mt-3 text-[15px] font-semibold text-[#111111]">No admitted patients match your filters.</p>
+            <p className="mt-1 max-w-sm text-[13px] text-[#737373]">
               {hasActiveFilters ? "Try adjusting or clearing your search query and date filters." : "Nobody is currently admitted in the hospital."}
             </p>
             {hasActiveFilters && (
               <button
                 onClick={resetFilters}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--p-blue)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--p-blue-deep)]"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#111111] px-4 py-2 text-sm font-medium text-white hover:bg-[#262626]"
               >
                 Clear all filters
               </button>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[var(--p-border)]">
+          <div className="divide-y divide-[#f0f0f0]">
             {filteredRows.map((r) => {
-              const isClosedStay = r.status && r.status !== "ADMITTED";
+              const isClosedStay = Boolean(r.status && r.status !== "ADMITTED");
               return (
-                <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
-                  <div className="min-w-0">
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#fafafa]">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[var(--p-ink)]">{r.patient.fullName}</span>
-                      <span className="rounded bg-[var(--p-blue-soft)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--p-blue-deep)]" title="IP Number">
-                        IP: {r.ipNumber}
+                      <span className="text-[14px] font-semibold text-[#111111]">{r.patient.fullName}</span>
+                      <span className="rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-2.5 py-0.5 text-[11.5px] font-medium text-[#111111] tabular-nums" title="IP Number">
+                        {r.ipNumber}
                       </span>
                       {r.payerType === "INSURANCE" && (
                         <span title={`Cashless · ${r.insurer ?? "insurer"}`}
-                          className="rounded bg-[var(--p-blue-soft)] px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-[var(--p-blue-deep)]">
+                          className="rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 text-[10.5px] font-semibold uppercase text-[#404040]">
                           {r.insurer ?? "Insurance"}
                         </span>
                       )}
                       <Pill tone={isClosedStay ? "cancelled" : "checkedin"}>{bedLabel(r.ward, r.bedNo)}</Pill>
                       {isClosedStay && (
-                        <span className="rounded bg-[var(--p-bg)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--p-muted)]">
+                        <span className="rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#737373]">
                           {OUTCOME_SHORT[r.status as AdmissionStatusValue] ?? r.status}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--p-muted)]">
-                      <span className="tabular font-medium text-[var(--p-ink)]" title="OP Number / UHID">OP: {r.patient.displayId}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[#737373]">
+                      <span className="font-medium text-[#404040] tabular-nums" title="OP Number / UHID">{r.patient.displayId}</span>
                       {r.patient.phone && (
                         <>
                           <span>·</span>
-                          <a href={`tel:${r.patient.phone}`} className="inline-flex items-center gap-1 font-mono text-[12.5px] text-[var(--p-blue)] hover:underline" title="Call patient">
-                            📞 {r.patient.phone}
+                          <a href={`tel:${r.patient.phone}`} className="inline-flex items-center gap-1 font-medium text-[#111111] underline decoration-[#d4d4d4] underline-offset-2 hover:decoration-[#111111] tabular-nums" title="Call patient">
+                            {r.patient.phone}
                           </a>
                         </>
                       )}
                       {r.patient.age != null && <span>· {r.patient.age}y</span>}
                       <span>· {r.doctor.name}</span>
                       <span>·</span>
-                      <span className="text-[var(--p-ink)] font-medium" title={prettyDateTime(r.admittedAt)}>
-                        Admitted: {prettyDate(r.admittedAt.slice(0, 10))} ({r.days}d)
+                      <span className="font-medium text-[#404040]" title={prettyDateTime(r.admittedAt)}>
+                        Admitted {prettyDate(r.admittedAt.slice(0, 10))} ({r.days}d)
                       </span>
                       {r.dischargedAt && (
-                        <span className="text-[var(--p-muted)]" title={prettyDateTime(r.dischargedAt)}>
-                          · Closed: {prettyDate(r.dischargedAt.slice(0, 10))}
+                        <span className="text-[#737373]" title={prettyDateTime(r.dischargedAt)}>
+                          · Closed {prettyDate(r.dischargedAt.slice(0, 10))}
                         </span>
                       )}
                       {r.reason && <span>· {r.reason}</span>}
                     </div>
                     {r.attendantName && (
-                      <div className="mt-0.5 text-[12px] text-[var(--p-muted)]">
-                        Attendant: {r.attendantName}
+                      <div className="mt-0.5 text-[12px] text-[#737373]">
+                        Attendant: <span className="font-medium text-[#404040]">{r.attendantName}</span>
                         {r.attendantPhone && (
-                          <a href={`tel:${r.attendantPhone}`} className="ml-1 font-mono text-[11.5px] text-[var(--p-blue)] hover:underline">
-                            · 📞 {r.attendantPhone}
+                          <a href={`tel:${r.attendantPhone}`} className="ml-1 font-medium text-[#111111] underline decoration-[#d4d4d4] underline-offset-2 tabular-nums">
+                            · {r.attendantPhone}
                           </a>
                         )}
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <div className="font-mono text-[14px] font-semibold text-[var(--p-ink)] tabular">₹{r.runningCharge}</div>
-                      <div className="text-[12px] text-[var(--p-muted)]">
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <div className="mr-1 text-right">
+                      <div className="text-[14px] font-semibold text-[#111111] tabular-nums">₹{r.runningCharge}</div>
+                      <div className="text-[11.5px] text-[#737373]">
                         bed ₹{r.bedCharge} ({r.days}d)
                         {r.extras > 0 && <> + {r.extras} charge{r.extras === 1 ? "" : "s"} ₹{r.extrasCharge}</>}
                       </div>
                     </div>
-                    <button onClick={() => openHistory(r)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name="activity" size={14} /> History
-                    </button>
-                    <a href={`/print/bill/${r.id}`} target="_blank" rel="noopener noreferrer"
-                      title="Itemised bill for the stay so far"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name="receipt" size={14} /> Detailed bill
-                    </a>
-                    {r.payerType === "SELF_PAY" && (
-                      <a href={`/print/services-bill/${r.id}`} target="_blank" rel="noopener noreferrer"
-                        title="Hospital services only, discounted - the pharmacy and the lab bill at their own counters"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-teal)] hover:text-[var(--p-teal)]">
-                        <Icon name="receipt" size={14} /> Services bill
-                      </a>
-                    )}
-                    <a href={`/print/discharge/${r.id}`} target="_blank" rel="noopener noreferrer"
-                      title="Discharge summary / bill"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name={isClosedStay ? "file" : "receipt"} size={14} /> {isClosedStay ? "Summary" : "Bill"}
-                    </a>
                     <Link href={`/ipd/${r.id}`}
-                      className="rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-blue)] hover:border-[var(--p-blue)]">
+                      className="rounded-lg border border-[#e5e5e5] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#111111] transition-colors hover:border-[#111111]">
                       Open sheet
                     </Link>
-                    {!isClosedStay && (
+                    {!isClosedStay ? (
                       <button onClick={() => { setDischargeOf(r); setDisc(0); setCopay(0); setCopayTouched(false); }}
-                        className="btn-primary rounded-lg px-3.5 py-2 text-[13px] font-semibold text-white">
+                        className="rounded-lg bg-[#111111] px-3.5 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#262626]">
                         Discharge
                       </button>
+                    ) : (
+                      <a href={`/print/bill/${r.id}`} target="_blank" rel="noopener noreferrer"
+                        className="rounded-lg bg-[#111111] px-3.5 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#262626]">
+                        Detailed bill
+                      </a>
                     )}
+                    <InpatientRowMenu
+                      id={r.id}
+                      payerType={r.payerType}
+                      isClosedStay={isClosedStay}
+                      onHistory={() => openHistory(r)}
+                      onDischarge={!isClosedStay ? () => { setDischargeOf(r); setDisc(0); setCopay(0); setCopayTouched(false); } : undefined}
+                    />
                   </div>
                 </div>
               );
             })}
           </div>
         )}
+        </div>
       </section>
 
       {/* ---------- RECENTLY DISCHARGED - re-print bills after the patient has left ---------- */}
       {discharges.length > 0 && (
-        <section data-rise className="surface mt-6 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--p-border)] px-6 py-4">
+        <section data-rise className="mt-6 rounded-xl border border-[#e5e5e5] bg-[#f5f5f4] p-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-3 py-2.5">
             <div>
-              <h3 className="text-[14px] font-semibold text-[var(--p-ink)]">Recently discharged</h3>
-              <p className="mt-0.5 text-[13px] text-[var(--p-muted)]">Re-print the bill or open the record after the patient has left the ward.</p>
+              <h3 className="text-[12.5px] font-semibold text-[#111111]">Recently discharged</h3>
+              <p className="mt-0.5 text-[11.5px] text-[#737373]">Re-print the bill or open the record after the patient has left the ward.</p>
             </div>
             <div className="relative w-full max-w-xs">
               <input
@@ -763,99 +766,66 @@ export default function InpatientsPage() {
                 value={dischargeQuery}
                 onChange={(e) => setDischargeQuery(e.target.value)}
                 placeholder="Search discharged patients..."
-                className="w-full rounded-lg border border-[var(--p-border)] bg-white py-1.5 pl-8 pr-3 text-[13px] text-[var(--p-ink)] outline-none focus:border-[var(--p-blue)]"
+                className="w-full rounded-lg border border-[#e5e5e5] bg-white py-1.5 pl-8 pr-3 text-[12.5px] text-[#111111] outline-none focus:border-[#111111]"
               />
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--p-muted)]">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#737373]">
                 <Icon name="search" size={14} />
               </span>
             </div>
           </div>
-          <div className="divide-y divide-[var(--p-border)]">
+          <div className="rounded-lg border border-[#e5e5e5] bg-white">
+          <div className="divide-y divide-[#f0f0f0]">
             {filteredDischarges.length === 0 ? (
-              <p className="px-6 py-8 text-center text-[13px] text-[var(--p-muted)]">No discharged patients match &quot;{dischargeQuery}&quot;.</p>
+              <p className="px-6 py-8 text-center text-[13px] text-[#737373]">No discharged patients match &quot;{dischargeQuery}&quot;.</p>
             ) : (
               filteredDischarges.map((d) => (
-                <div key={d.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-                  <div className="min-w-0">
+                <div key={d.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#fafafa]">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[var(--p-ink)]">{d.patient.fullName}</span>
-                      <span className="font-mono text-[12px] text-[var(--p-blue)]">{d.ipNumber}</span>
-                      {/* Only the exceptions are marked. An ordinary discharge needs
-                          no label; a death or an abscond must not be able to pass as
-                          one in a list the desk scans quickly. */}
+                      <span className="text-[14px] font-semibold text-[#111111]">{d.patient.fullName}</span>
+                      <span className="rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-2.5 py-0.5 text-[11.5px] font-medium text-[#111111] tabular-nums">{d.ipNumber}</span>
                       {d.outcome && d.outcome !== "DISCHARGED" && (
-                        <span className="rounded bg-[var(--p-bg)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--p-muted)]">
+                        <span className="rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#737373]">
                           {OUTCOME_SHORT[d.outcome as AdmissionStatusValue] ?? d.outcome}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 text-[13px] text-[var(--p-muted)]">
-                      <span className="tabular">{d.patient.displayId}</span> · {d.ward} · {d.days}d · {d.doctor.name} · closed {prettyDateTime(d.dischargedAt)}
+                    <div className="mt-1 text-[12.5px] text-[#737373]">
+                      <span className="font-medium text-[#404040] tabular-nums">{d.patient.displayId}</span> · {d.ward} · {d.days}d · {d.doctor.name} · closed {prettyDateTime(d.dischargedAt)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-2.5">
                     {d.invoice && (
-                      <div className="text-right">
-                        <div className="font-mono text-[13px] font-semibold text-[var(--p-ink)] tabular">₹{money(d.invoice.totalAmount)}</div>
-                        <div className="font-mono text-[11px] text-[var(--p-muted)]">{d.invoice.receiptNo}</div>
+                      <div className="mr-1 text-right">
+                        <div className="text-[13.5px] font-semibold text-[#111111] tabular-nums">₹{money(d.invoice.totalAmount)}</div>
+                        <div className="text-[11px] text-[#737373] tabular-nums">{d.invoice.receiptNo}</div>
                       </div>
                     )}
-                    <button onClick={() => openHistory(d)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name="activity" size={14} /> History
-                    </button>
-                    <a href={`/print/discharge/${d.id}`} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name="file" size={14} /> Summary
-                    </a>
-                    {/* THE ITEMISED BILL - every bed night, charge, medicine and
-                        test on one sheet. The insurance desk has had this all
-                        along; a self-paying family asking "what am I paying for?"
-                        needs the same page, and the route already existed with
-                        nothing linking to it. */}
-                    <a href={`/print/bill/${d.id}`} target="_blank" rel="noopener noreferrer"
-                      title="Itemised bill for the whole stay"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-blue)] hover:text-[var(--p-blue)]">
-                      <Icon name="receipt" size={14} /> Detailed bill
-                    </a>
-                    {/* The self-pay reading of the same stay - see the note on the
-                        inpatient rows above. Most wanted right here: the family is
-                        gone, they ring asking what the discount actually came to,
-                        and the desk needs the sheet that says so. */}
-                    {d.payerType === "SELF_PAY" && (
-                      <a href={`/print/services-bill/${d.id}`} target="_blank" rel="noopener noreferrer"
-                        title="Hospital services only, discounted - the pharmacy and the lab bill at their own counters"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-text)] hover:border-[var(--p-teal)] hover:text-[var(--p-teal)]">
-                        <Icon name="receipt" size={14} /> Services bill
-                      </a>
-                    )}
-                    {/* BACK INTO THE STAY AFTER IT IS CLOSED.
-                        This heading has always promised "open the record after the
-                        patient has left the ward" and there was no way to do it -
-                        every button here printed something. A discharge date typed
-                        wrong, a bed rate corrected a day late, a charge that should
-                        never have been on the tab: all of them are edited from the
-                        stay sheet, and all of them were unreachable the moment the
-                        bed was freed. The sheet's own Edit gates what may still be
-                        changed on a closed stay and re-issues the invoice when it
-                        is, so nothing here needs its own rules. */}
                     <Link href={`/ipd/${d.id}`}
                       title="Open the stay - correct the dates, the bed rate or the nursing rate"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-3 py-2 text-[13px] font-medium text-[var(--p-blue)] hover:border-[var(--p-blue)]">
-                      <Icon name="bed" size={14} /> Open sheet
+                      className="rounded-lg border border-[#e5e5e5] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#111111] transition-colors hover:border-[#111111]">
+                      Open sheet
                     </Link>
                     {d.invoice ? (
                       <a href={`/print/invoice/${d.invoice.id}`} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--p-blue)] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--p-blue-deep)]">
-                        <Icon name="receipt" size={14} /> Print bill
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#111111] px-3.5 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#262626]">
+                        <Icon name="receipt" size={13} /> Print bill
                       </a>
                     ) : (
-                      <span className="text-[12px] text-[var(--p-muted)]">No IPD invoice</span>
+                      <span className="text-[12px] text-[#737373]">No IPD invoice</span>
                     )}
+                    <InpatientRowMenu
+                      id={d.id}
+                      payerType={d.payerType ?? "SELF_PAY"}
+                      isClosedStay
+                      invoiceId={d.invoice?.id}
+                      onHistory={() => openHistory(d)}
+                    />
                   </div>
                 </div>
               ))
             )}
+          </div>
           </div>
         </section>
       )}
@@ -1233,8 +1203,8 @@ export default function InpatientsPage() {
             <div className="flex gap-1 border-b border-[var(--p-border)] px-3 py-2">
               {([["bills", "Billings", history?.bills.length], ["labs", "Lab reports", history?.labs.length], ["rx", "Prescriptions", history?.prescriptions.length]] as const).map(([k, label, n]) => (
                 <button key={k} onClick={() => setHistoryTab(k)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${historyTab === k ? "bg-[var(--p-blue)] text-white" : "text-[var(--p-muted)] hover:bg-[var(--p-bg)]"}`}>
-                  {label}{n != null && n > 0 && <span className={`rounded-full px-1.5 text-[10.5px] font-bold ${historyTab === k ? "bg-white/25" : "bg-[var(--p-blue-soft)] text-[var(--p-blue-deep)]"}`}>{n}</span>}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${historyTab === k ? "bg-[#111111] text-white" : "text-[#737373] hover:bg-[#f5f5f4]"}`}>
+                  {label}{n != null && n > 0 && <span className={`rounded-full px-1.5 text-[10.5px] font-bold ${historyTab === k ? "bg-white/25" : "bg-[#f5f5f4] text-[#111111]"}`}>{n}</span>}
                 </button>
               ))}
             </div>
@@ -1280,5 +1250,93 @@ export default function InpatientsPage() {
         </div>
       )}
     </PortalScroll>
+  );
+}
+
+function InpatientRowMenu({
+  id,
+  payerType,
+  isClosedStay,
+  invoiceId,
+  onHistory,
+  onDischarge,
+}: {
+  id: string;
+  payerType: string;
+  isClosedStay: boolean;
+  invoiceId?: string | null;
+  onHistory: () => void;
+  onDischarge?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDoc(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+
+  const itemCls = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[12.5px] font-medium text-[#111111] transition-colors hover:bg-[#f5f5f4]";
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title="More actions (History, bills, summary)"
+        aria-label="Patient row actions"
+        className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg border border-[#e5e5e5] bg-white text-[#404040] transition-colors hover:border-[#111111] hover:text-[#111111]"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <circle cx="8" cy="3" r="1.35" />
+          <circle cx="8" cy="8" r="1.35" />
+          <circle cx="8" cy="13" r="1.35" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-40 mt-1.5 w-52 overflow-hidden rounded-xl border border-[#e5e5e5] bg-white p-1 shadow-lg">
+          <Link href={`/ipd/${id}`} onClick={() => setOpen(false)} className={itemCls}>
+            <Icon name="bed" size={14} className="text-[#525252]" />
+            <span>Open sheet</span>
+          </Link>
+          {onDischarge && !isClosedStay && (
+            <button type="button" onClick={() => { setOpen(false); onDischarge(); }} className={itemCls}>
+              <Icon name="check" size={14} className="text-[#111111]" />
+              <span>Discharge</span>
+            </button>
+          )}
+          {invoiceId && (
+            <a href={`/print/invoice/${invoiceId}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={itemCls}>
+              <Icon name="receipt" size={14} className="text-[#111111]" />
+              <span>Print bill</span>
+            </a>
+          )}
+          <div className="my-1 border-t border-[#f0f0f0]" />
+          <button type="button" onClick={() => { setOpen(false); onHistory(); }} className={itemCls}>
+            <Icon name="activity" size={14} className="text-[#525252]" />
+            <span>History</span>
+          </button>
+          <a href={`/print/bill/${id}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={itemCls}>
+            <Icon name="receipt" size={14} className="text-[#525252]" />
+            <span>Detailed bill</span>
+          </a>
+          {payerType === "SELF_PAY" && (
+            <a href={`/print/services-bill/${id}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={itemCls}>
+              <Icon name="receipt" size={14} className="text-[#525252]" />
+              <span>Services bill</span>
+            </a>
+          )}
+          <a href={`/print/discharge/${id}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={itemCls}>
+            <Icon name={isClosedStay ? "file" : "receipt"} size={14} className="text-[#525252]" />
+            <span>{isClosedStay ? "Summary" : "Interim summary / bill"}</span>
+          </a>
+        </div>
+      )}
+    </div>
   );
 }

@@ -18,7 +18,7 @@ import { bedLabel } from "@/lib/beds";
 import { EditBillDialog, useBillEditing } from "@/components/portal/billing/edit-bill-dialog";
 import { PatientHistoryPanel } from "@/components/portal/ipd/patient-history-panel";
 import { ForgottenBillsPanel } from "@/components/portal/ipd/forgotten-bills-panel";
-import { CancelCounterBillDialog, RemoveDiscountDialog, ZeroBalanceDialog, type CounterBillForCancel } from "@/components/portal/ipd/stay-quick-actions";
+import { CancelCounterBillDialog, RemoveDiscountDialog, ReturnToStayDialog, RunningTabActionsMenu, ZeroBalanceDialog, type CounterBillForCancel } from "@/components/portal/ipd/stay-quick-actions";
 import { StatusPill, NewClaim, type ClaimPrefill } from "@/components/portal/insurance/claims-board";
 // The same rule the desk's worklist uses to decide a stay still owes a claim.
 import { authorisedAmount, excessOver, needsFinalClaim, openPreAuth, openFinalClaim } from "@/lib/final-claim";
@@ -173,6 +173,7 @@ export default function AdmissionSheetPage() {
   const [cancellingBill, setCancellingBill] = useState<CounterBillForCancel | null>(null);
   const [removeDiscountOpen, setRemoveDiscountOpen] = useState(false);
   const [zeroBalanceOpen, setZeroBalanceOpen] = useState(false);
+  const [returnToStayOpen, setReturnToStayOpen] = useState(false);
 
   // ── THE THREE FIGURES THAT WERE NOT LINES ──
   //
@@ -1225,7 +1226,7 @@ export default function AdmissionSheetPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
         {/* THE TAB */}
-        <section data-rise className="surface overflow-hidden">
+        <section data-rise className="surface">
           <div className="flex items-center justify-between border-b border-[var(--p-border)] px-5 py-3.5">
             <h3 className="text-[14px] font-semibold text-[var(--p-ink)]">The running tab</h3>
             <div className="flex items-center gap-2">
@@ -1270,6 +1271,16 @@ export default function AdmissionSheetPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--p-border)] px-2.5 py-1 text-[12px] font-medium text-[var(--p-blue)] hover:border-[var(--p-blue)]">
                 <Icon name="receipt" size={13} /> Print all bills
               </a>
+              <RunningTabActionsMenu
+                canEdit={canEdit}
+                discharged={discharged}
+                hasDiscount={Number(sheet.ipdDiscount ?? 0) > 0}
+                discountAmount={sheet.ipdDiscount ?? "0"}
+                hasBalance={Number(sheet.balance) > 0 || Number(sheet.outstandingTotal) > 0}
+                onZeroBalance={() => setZeroBalanceOpen(true)}
+                onRemoveDiscount={() => setRemoveDiscountOpen(true)}
+                onReturnToStay={() => setReturnToStayOpen(true)}
+              />
             </div>
           </div>
 
@@ -1737,26 +1748,15 @@ export default function AdmissionSheetPage() {
                 )}
               </>
             )}
-            {canEdit && ((discharged && Number(sheet.ipdDiscount ?? 0) > 0) || Number(sheet.balance) > 0 || Number(sheet.outstandingTotal) > 0) && (
-              <div className="space-y-2 border-t border-[var(--p-border)] pt-2.5">
-                {discharged && Number(sheet.ipdDiscount ?? 0) > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setRemoveDiscountOpen(true)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--p-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--p-ink)] transition-colors hover:border-[var(--p-ink)]"
-                  >
-                    Remove discount (−₹{money(sheet.ipdDiscount!)})
-                  </button>
-                )}
-                {(Number(sheet.balance) > 0 || Number(sheet.outstandingTotal) > 0) && (
-                  <button
-                    type="button"
-                    onClick={() => setZeroBalanceOpen(true)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--p-teal)] bg-[var(--p-teal-soft)] px-3 py-2 text-[12.5px] font-semibold text-[var(--p-teal-deep)] transition-colors hover:bg-[var(--p-teal)] hover:text-white"
-                  >
-                    <Icon name="check" size={13} /> Make balance ₹0
-                  </button>
-                )}
+            {canEdit && discharged && Number(sheet.ipdDiscount ?? 0) > 0 && (
+              <div className="border-t border-[var(--p-border)] pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRemoveDiscountOpen(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--p-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--p-ink)] transition-colors hover:border-[var(--p-ink)]"
+                >
+                  Remove discount (−₹{money(sheet.ipdDiscount!)})
+                </button>
               </div>
             )}
             <p className="text-[12px] leading-relaxed text-[var(--p-muted)]">
@@ -2207,6 +2207,23 @@ export default function AdmissionSheetPage() {
           onClose={() => setZeroBalanceOpen(false)}
           onDone={(msg) => {
             setZeroBalanceOpen(false);
+            setFlash(msg);
+            load();
+            loadHistory();
+          }}
+        />
+      )}
+
+      {returnToStayOpen && (
+        <ReturnToStayDialog
+          admissionId={a.id}
+          ipNumber={a.ipNumber}
+          patientName={a.patient.fullName}
+          wardName={a.wardName}
+          bedNo={a.bedNo}
+          onClose={() => setReturnToStayOpen(false)}
+          onDone={(msg) => {
+            setReturnToStayOpen(false);
             setFlash(msg);
             load();
             loadHistory();

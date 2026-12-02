@@ -58,9 +58,9 @@ export default function LabsDashboard() {
   return (
     <PortalScroll>
       {/* ---- hero ---- */}
-      <div data-rise className="surface dotgrid mb-6 rounded-[28px] px-7 py-7 sm:px-9">
-        <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--p-teal)]">Laboratory · {today}</p>
-        <h1 className="mt-2 font-serif-p text-[clamp(24px,3vw,32px)] font-semibold text-[var(--p-ink)]">Lab overview</h1>
+      <div data-rise className="surface dotgrid mb-6 rounded-[18px] px-7 py-7 sm:px-9">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#737373]">Laboratory · {today}</p>
+        <h1 className="mt-2 font-serif-p text-[clamp(24px,3vw,32px)] font-semibold text-[#111111]">Lab overview</h1>
         <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[var(--p-muted)]">
           Samples come in, results go out. Tests are ordered here and paid for at reception - an
           inpatient&apos;s go onto their stay as a bill due at discharge.
@@ -68,17 +68,17 @@ export default function LabsDashboard() {
 
         {stats && (
           <div className="mt-5 flex flex-wrap gap-2">
-            <span className="rounded-full bg-black/[0.06] px-3.5 py-1.5 font-mono text-[11.5px] text-[var(--p-ink)]">{stats.pending} on the bench</span>
-            <span className="rounded-full bg-black/[0.06] px-3.5 py-1.5 font-mono text-[11.5px] text-[var(--p-ink)]">{stats.completedToday} done today</span>
+            <span className="rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-3.5 py-1.5 font-mono text-[11.5px] text-[#111111]">{stats.pending} on the bench</span>
+            <span className="rounded-full border border-[#e5e5e5] bg-[#f5f5f4] px-3.5 py-1.5 font-mono text-[11.5px] text-[#111111]">{stats.completedToday} done today</span>
             {stats.reportsPending > 0 && <span className="rounded-full bg-[var(--p-amber-soft)] px-3.5 py-1.5 font-mono text-[11.5px] font-semibold text-[#8a6414]">{stats.reportsPending} report{stats.reportsPending === 1 ? "" : "s"} to upload</span>}
             {stats.unbilled > 0 && <span className="rounded-full bg-[var(--p-amber-soft)] px-3.5 py-1.5 font-mono text-[11.5px] font-semibold text-[#8a6414]">{stats.unbilled} waiting at reception to be billed</span>}
-            {stats.ipdTests > 0 && <span className="rounded-full bg-[var(--p-blue-soft)] px-3.5 py-1.5 font-mono text-[11.5px] font-semibold text-[var(--p-blue-deep)]">{stats.ipdTests} for the ward</span>}
+            {stats.ipdTests > 0 && <span className="rounded-full border border-[#e5e5e5] bg-white px-3.5 py-1.5 font-mono text-[11.5px] font-semibold text-[#111111]">{stats.ipdTests} for the ward</span>}
           </div>
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/order" className="rounded-full border border-black/15 px-3.5 py-1.5 text-[12px] font-medium text-[var(--p-text)] transition-colors hover:bg-black/[0.05]">Order tests</Link>
-          <Link href="/queue" className="inline-flex items-center gap-2 rounded-full bg-[var(--p-teal)] px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--p-teal-deep)]"><Icon name="flask" size={13} /> Test queue</Link>
+          <Link href="/order" className="rounded-full border border-[#e5e5e5] bg-white px-4 py-1.5 text-[12px] font-medium text-[#111111] transition-colors hover:border-[#111111]">Order tests</Link>
+          <Link href="/queue" className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#262626]"><Icon name="flask" size={13} /> Test queue</Link>
         </div>
       </div>
 

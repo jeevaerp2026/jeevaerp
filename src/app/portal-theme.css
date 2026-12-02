@@ -1561,95 +1561,290 @@
     }
 
     
+    /* ============================================================================
+       LABS - LIGHT STUDIO DOTGRID THEME
+       Matches the crisp studio dotgrid canvas (#fafafa), hairline surfaces
+       (#e5e5e5), warm stone subframes (#f5f5f4), and high-contrast #111111 CTAs,
+       preserving emerald/amber/rose lab status indicators.
+       ========================================================================== */
+
     .portal[data-portal="labs"] {
-        /* neutrals - pine-cast porcelain, identical to admin */
-        --p-ink: #0c1a1c;
-        --p-text: #3d4c4f;
-        --p-muted: #64737a;
-        --p-bg: #f1f3f2;
+        --p-ink: #111111;
+        --p-text: #404040;
+        --p-muted: #737373;
+        --p-bg: #fafafa;
         --p-surface: #ffffff;
-        --p-border: #e2e7e5;
-        --p-border-strong: #cdd6d3;
-        /* primary - deep pine, aliased onto the blue slots the components use */
-        --p-blue: #0b544c;
-        --p-blue-deep: #073d37;
-        --p-blue-soft: rgba(11, 84, 76, 0.08);
-        --p-blue-glow: rgba(11, 84, 76, 0.25);
-        /* positive / live - teal lift */
-        --p-cyan: #17705f;
-        --p-cyan-deep: #0b544c;
-        --p-cyan-soft: rgba(23, 112, 95, 0.10);
-        /* semantic - admin's muted brass + emergency red */
-        --p-amber: #a97b3f;
-        --p-amber-soft: rgba(169, 123, 63, 0.12);
-        --p-rose: #c2402f;
-        --p-rose-soft: rgba(194, 64, 47, 0.10);
-        --p-teal: var(--p-blue);
-        --p-teal-deep: var(--p-blue-deep);
-        --p-teal-soft: var(--p-blue-soft);
-        --p-sidebar: rgba(255, 255, 255, 0.78);
-        --p-sidebar-border: var(--p-border);
-        --p-shadow-sm: 0 1px 2px rgba(12, 26, 28, 0.04);
-        --p-shadow: 0 1px 2px rgba(12, 26, 28, 0.04), 0 10px 30px -18px rgba(12, 26, 28, 0.14);
-        --p-shadow-lg: 0 1px 2px rgba(12, 26, 28, 0.05), 0 24px 50px -24px rgba(12, 26, 28, 0.20);
+        --p-surface-muted: #f5f5f4;
+        --p-border: #e5e5e5;
+        --p-border-strong: #d4d4d4;
+        /* primary - high-contrast studio black & neutral pill surface */
+        --p-blue: #111111;
+        --p-blue-deep: #000000;
+        --p-blue-soft: #f4f4f3;
+        --p-blue-glow: rgba(17, 17, 17, 0.12);
+        /* positive / live - emerald verification indicator */
+        --p-cyan: #10b981;
+        --p-cyan-deep: #047857;
+        --p-cyan-soft: rgba(16, 185, 129, 0.10);
+        /* semantic - amber & rose */
+        --p-amber: #d97706;
+        --p-amber-soft: rgba(217, 119, 6, 0.10);
+        --p-rose: #e11d48;
+        --p-rose-soft: rgba(225, 29, 72, 0.08);
+        --p-teal: #111111;
+        --p-teal-deep: #000000;
+        --p-teal-soft: #f4f4f3;
+
+        /* nav chrome & sidebar */
+        --p-sidebar: #ffffff;
+        --p-sidebar-border: #ececec;
+        --p-sidebar-muted: #737373;
+        --p-nav-bg: #ffffff;
+        --p-nav-ink: #111111;
+        --p-nav-row: #525252;
+        --p-nav-muted: #737373;
+        --p-nav-border: #ececec;
+        --p-nav-active-bg: #f4f4f3;
+        --p-nav-active-ink: #111111;
+
+        --p-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+        --p-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px -4px rgba(0, 0, 0, 0.03);
+        --p-shadow-lg: 0 4px 16px -4px rgba(0, 0, 0, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.04);
+
+        --p-scroll-thumb: rgba(0, 0, 0, 0.14);
+        --p-scroll-thumb-hover: rgba(0, 0, 0, 0.28);
+
+        color: var(--p-text);
+        background-color: #fafafa;
+        background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1.1px, transparent 1.1px);
+        background-size: 18px 18px;
     }
-    /* a quiet pine bloom - same fixed backdrop as admin, no navy aurora */
-    
+
     .portal[data-portal="labs"]::before {
-        background: radial-gradient(760px 420px at 12% -6%, rgba(11, 84, 76, 0.07), transparent 62%), radial-gradient(620px 380px at 92% 4%, rgba(23, 112, 95, 0.06), transparent 60%);
+        background: transparent;
+        background-image: radial-gradient(#d4d4d8 1.1px, transparent 1.1px);
+        background-size: 20px 20px;
+        opacity: 0.6;
     }
-    /* headings inherit the shared Geist treatment (see base .font-serif-p). */
-    /* surfaces go big-radius and minimal - same geometry as admin's cards.
-   No brand-tab accent strip: admin's cards don't carry one, so reception's
-   no longer does either. */
-    
+
+    .portal[data-portal="labs"] aside.navskin,
+    .portal[data-portal="labs"] aside.glass.navskin,
+    .portal[data-portal="labs"][data-navskin] aside.navskin,
+    .portal[data-portal="labs"] #portal-nav-drawer {
+        width: 256px !important;
+        background-color: #fafafa !important;
+        background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1.1px, transparent 1.1px) !important;
+        background-size: 18px 18px !important;
+        border: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+    }
+
+    .portal[data-portal="labs"] aside.glass .font-serif-p {
+        font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        color: #111111 !important;
+    }
+
+    .portal[data-portal="labs"] .brand-mark {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 8px !important;
+    }
+
+    .portal[data-portal="labs"] nav a {
+        border-radius: 12px !important;
+        border: none !important;
+        padding: 7px 11px !important;
+        margin-bottom: 2px !important;
+        background-color: transparent !important;
+        transition: background-color 0.14s ease, color 0.14s ease !important;
+    }
+
+    .portal[data-portal="labs"] nav a svg {
+        width: 16px !important;
+        height: 16px !important;
+        color: #737373 !important;
+    }
+
+    .portal[data-portal="labs"] nav a span {
+        font-size: 13.5px !important;
+        font-weight: 450 !important;
+        color: #525252 !important;
+    }
+
+    .portal[data-portal="labs"] nav a:hover svg,
+    .portal[data-portal="labs"] nav a:hover span {
+        color: #111111 !important;
+    }
+
+    .portal[data-portal="labs"] nav a.bg-\[var\(--p-nav-active-bg\)\],
+    .portal[data-portal="labs"] nav a[class*="bg-[var(--p-nav-active-bg)]"],
+    .portal[data-portal="labs"] nav a.active {
+        background-color: #e5e5e5 !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .portal[data-portal="labs"] nav a.active svg,
+    .portal[data-portal="labs"] nav a.active span,
+    .portal[data-portal="labs"] nav a[class*="bg-[var(--p-nav-active-bg)]"] svg,
+    .portal[data-portal="labs"] nav a[class*="bg-[var(--p-nav-active-bg)]"] span {
+        color: #111111 !important;
+        font-weight: 600 !important;
+    }
+
+    .portal[data-portal="labs"] nav p {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.08em !important;
+        color: #a3a3a3 !important;
+        padding-left: 11px !important;
+        margin-top: 12px !important;
+        border: none !important;
+    }
+
+    .portal[data-portal="labs"] aside.navskin .mx-3 {
+        margin: 6px 12px 12px !important;
+        border-radius: 16px !important;
+        background: #ffffff !important;
+        border: none !important;
+        padding: 12px !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+    }
+
+    .portal[data-portal="labs"] aside.navskin button {
+        border-radius: 8px !important;
+        font-size: 11.5px !important;
+        font-weight: 500 !important;
+        padding: 4px 8px !important;
+        background: #f5f5f4 !important;
+        border: none !important;
+        color: #525252 !important;
+    }
+
+    .portal[data-portal="labs"] header.glass,
+    .portal[data-portal="labs"] header.navskin {
+        height: auto !important;
+        background-color: #fafafa !important;
+        background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1.1px, transparent 1.1px) !important;
+        background-size: 18px 18px !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .portal[data-portal="labs"] header.glass h1 {
+        font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif !important;
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        color: #111111 !important;
+    }
+
+    .portal[data-portal="labs"] .font-serif-p {
+        font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: -0.02em;
+    }
+
+    .portal[data-portal="labs"] .font-mono {
+        font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+    }
+
     .portal[data-portal="labs"] .surface {
-        border-radius: 22px;
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
     }
-    
+
+    .portal[data-portal="labs"] .surface-hover {
+        transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    }
+
     .portal[data-portal="labs"] .surface-hover:hover {
-        border-color: #c9dcd6;
-        box-shadow: var(--p-shadow-lg);
-        transform: translateY(-2px);
+        border-color: #d4d4d4;
+        box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.08);
+        transform: translateY(-1px);
     }
-    /* glass tuned to admin's recipe - light frosted white on BOTH the topbar
-   and the sidebar. No dark rail override: aside.glass just inherits this,
-   same as it does in admin. */
-    
-    .portal[data-portal="labs"] .glass {
-        background: rgba(255, 255, 255, 0.78);
-        backdrop-filter: blur(16px) saturate(1.4);
-        -webkit-backdrop-filter: blur(16px) saturate(1.4);
-        border-color: rgba(255, 255, 255, 0.85);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 24px -8px rgba(12, 26, 28, 0.08);
+
+    .portal[data-portal="labs"] .glass:not(aside):not(header):not(#portal-nav-drawer) {
+        background: #ffffff;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-color: #ececec;
+        box-shadow: none;
     }
-    
+
     .portal[data-portal="labs"] .dotgrid {
-        background-image: radial-gradient(rgba(11, 84, 76, 0.12) 1px, transparent 1px);
+        background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+        background-size: 18px 18px;
     }
-    /* Buttons use the shared Supabase treatment (see base .btn-primary) - the
-   pine accent comes through var(--p-blue). Nothing to override here. */
-    /* rounded utilities scale up inside reception too, matching admin exactly -
-   pills stay pills */
-    
-    .portal[data-portal="labs"] .rounded-md {
+
+    .portal[data-portal="labs"] .btn-primary,
+    .portal[data-portal="labs"] button[class*="bg-[var(--p-teal)]"]:not([role="switch"]):not([disabled]),
+    .portal[data-portal="labs"] button[class*="bg-[var(--p-blue)]"]:not([role="switch"]):not([disabled]) {
+        background-color: #111111;
+        background-image: none;
+        color: #ffffff;
+        border: 1px solid #111111;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        font-weight: 500;
         border-radius: 10px;
     }
-    
+
+    .portal[data-portal="labs"] .btn-primary:hover:not(:disabled),
+    .portal[data-portal="labs"] button[class*="bg-[var(--p-teal)]"]:not([role="switch"]):hover:not(:disabled),
+    .portal[data-portal="labs"] button[class*="bg-[var(--p-blue)]"]:not([role="switch"]):hover:not(:disabled) {
+        background-color: #262626;
+        border-color: #262626;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .portal[data-portal="labs"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+        border-radius: 10px;
+        border-color: #e5e5e5;
+        background-color: #ffffff;
+        color: #111111;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .portal[data-portal="labs"] :is(input, select, textarea):focus,
+    .portal[data-portal="labs"] :is(input, select, textarea):focus-visible {
+        outline: none;
+        border-color: #111111;
+        box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+    }
+
+    .portal[data-portal="labs"] .badge {
+        background: #f4f4f3;
+        border: 1px solid #e5e5e5;
+        color: #404040;
+        border-radius: 999px;
+        font-weight: 500;
+    }
+
+    .portal[data-portal="labs"] .rounded-md {
+        border-radius: 8px;
+    }
+
     .portal[data-portal="labs"] .rounded-lg {
+        border-radius: 10px;
+    }
+
+    .portal[data-portal="labs"] .rounded-xl {
         border-radius: 14px;
     }
-    
-    .portal[data-portal="labs"] .rounded-xl {
+
+    .portal[data-portal="labs"] .rounded-2xl {
         border-radius: 18px;
     }
-    
-    .portal[data-portal="labs"] .rounded-2xl {
-        border-radius: 24px;
-    }
-    
+
     .portal[data-portal="labs"] .flow-step {
-        border-radius: 16px;
+        border-radius: 14px;
     }
     
     .portal[data-portal="doctor"] {

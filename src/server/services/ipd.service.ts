@@ -2963,6 +2963,205 @@ export async function settleStayBalanceZero(
 }
 
 /**
+ * Re-open a discharged stay when discharged by mistake ("Return to stay").
+ *
+ * Safely reverses `dischargePatient`:
+ *  1. Checks bed availability (if original bed is occupied, returns 409 with free beds list).
+ *  2. Blocks if final IPD invoice already carries a live GST e-invoice IRN.
+ *  3. Converts any direct cash/UPI paid on the discharge invoice (outside advances)
+ *     into an AdmissionAdvance so zero money is lost, and cancels the IPD invoice.
+ *  4. Re-occupies the bed and restores status = "ADMITTED", dischargedAt = null.
+ */
+export async function returnToStay(
+  actor: AuthUser,
+  admissionId: string,
+  input: { reason?: string; bedId?: string },
+  ctx: { ipAddress?: string; userAgent?: string },
+): Promise<{ ipNumber: string; bedNo: string; wardName: string; convertedAdvance: string }> {
+  await assertMayEditBills(actor);
+
+  const adm = await prisma.admission.findUnique({
+    where: { id: admissionId },
+    select: {
+      id: true,
+      ipNumber: true,
+      status: true,
+      dischargedAt: true,
+      bedId: true,
+      wardNameAtAdmit: true,
+      bedStays: {
+        orderBy: { fromDate: "asc" },
+        select: { id: true, bedId: true, toDate: true },
+      },
+      invoices: {
+        where: { source: "IPD", status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          receiptNo: true,
+          eInvoice: { select: { irn: true, status: true } },
+          notes: true,
+          payments: { select: { amount: true, mode: true, reference: true, createdAt: true } },
+          refunds: { select: { amount: true } },
+        },
+      },
+    },
+  });
+  if (!adm) throw new ApiError(404, "Admission not found");
+  if (!isClosed(adm.status as AdmissionStatusValue)) {
+    throw new ApiError(400, "This patient is already admitted on an open stay.");
+  }
+
+  const ipdInvoice = adm.invoices[0] ?? null;
+  if (ipdInvoice?.eInvoice?.irn && ipdInvoice.eInvoice.status !== "CANCELLED") {
+    throw new ApiError(409, "Cannot return to stay: an e-invoice IRN is already registered on this discharge bill.");
+  }
+
+  const targetBedId = input.bedId ?? adm.bedId;
+  const targetBed = await prisma.bed.findUnique({
+    where: { id: targetBedId },
+    select: {
+      id: true,
+      bedNo: true,
+      status: true,
+      ward: { select: { id: true, name: true, dailyCharge: true, gstRatePct: true } },
+      admissions: {
+        where: { status: "ADMITTED" },
+        take: 1,
+        select: { ipNumber: true, patient: { select: { fullName: true } } },
+      },
+    },
+  });
+  if (!targetBed) throw new ApiError(404, "Bed not found.");
+
+  if (targetBed.status !== "AVAILABLE" || targetBed.admissions.length > 0) {
+    const free = await availableBeds();
+    const occupant = targetBed.admissions[0];
+    throw new ApiError(
+      409,
+      `Bed ${targetBed.ward.name} · ${targetBed.bedNo} is currently occupied${
+        occupant ? ` by ${occupant.patient.fullName} (${occupant.ipNumber})` : ""
+      }. Pick another available bed to return this patient to stay.`,
+      { code: "BED_OCCUPIED", beds: free },
+    );
+  }
+
+  const now = new Date();
+  let convertedAdvance = 0;
+
+  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    if (ipdInvoice) {
+      const directPaid = takenOnStayBill(
+        ipdInvoice.payments.map((p) => ({ amount: Number(p.amount.toString()), reference: p.reference })),
+        ipdInvoice.refunds.map((r) => ({ amount: Number(r.amount.toString()) })),
+      );
+      if (directPaid > 0.009) {
+        const nonAdv = ipdInvoice.payments.filter((p) => !isAdvanceAdjustment(p.reference));
+        const lastPay = nonAdv[nonAdv.length - 1];
+        const advReceipt = await nextId("ADV", { tx });
+        await tx.admissionAdvance.create({
+          data: {
+            admissionId: adm.id,
+            receiptNo: advReceipt,
+            mode: (lastPay?.mode ?? "CASH") as PaymentMode,
+            amount: round2(directPaid).toFixed(2),
+            reference: `Carryover from reopened bill ${ipdInvoice.receiptNo}`,
+            receivedById: actor.id,
+            createdAt: lastPay?.createdAt ?? now,
+          },
+        });
+        convertedAdvance = round2(directPaid);
+      }
+
+      const reasonNote = input.reason?.trim() ? ` - ${input.reason.trim()}` : "";
+      await tx.invoice.update({
+        where: { id: ipdInvoice.id },
+        data: {
+          status: "CANCELLED",
+          cancelledAt: now,
+          notes: [ipdInvoice.notes, `REOPENED: Returned to stay${reasonNote}`].filter(Boolean).join(" | "),
+        },
+      });
+    }
+
+    await tx.admission.update({
+      where: { id: adm.id },
+      data: {
+        status: "ADMITTED",
+        dischargedAt: null,
+        dischargedById: null,
+        ...(targetBed.id !== adm.bedId
+          ? { bedId: targetBed.id, wardNameAtAdmit: targetBed.ward.name }
+          : {}),
+      },
+    });
+
+    await tx.bed.update({
+      where: { id: targetBed.id },
+      data: { status: "OCCUPIED" },
+    });
+
+    if (targetBed.id !== adm.bedId) {
+      const lastOpenLeg = [...adm.bedStays].reverse().find((l) => l.toDate === null);
+      if (lastOpenLeg) {
+        await tx.bedStay.update({ where: { id: lastOpenLeg.id }, data: { toDate: now } });
+      }
+      await tx.bedStay.create({
+        data: {
+          admissionId: adm.id,
+          bedId: targetBed.id,
+          wardName: targetBed.ward.name,
+          dailyCharge: targetBed.ward.dailyCharge,
+          gstRatePct: targetBed.ward.gstRatePct,
+          fromDate: now,
+          toDate: null,
+          movedById: actor.id,
+        },
+      });
+    }
+
+    await tx.admissionNote.create({
+      data: {
+        admissionId: adm.id,
+        kind: "NURSING",
+        body:
+          `Returned to active stay (discharge undone · voided ${ipdInvoice?.receiptNo ?? "discharge"}).` +
+          (input.reason?.trim() ? ` Reason: ${input.reason.trim()}` : ""),
+        authorId: actor.id,
+      },
+    });
+
+    await logAudit(actor, {
+      action: "ADMISSION_RETURNED_TO_STAY",
+      targetTable: "Admission",
+      targetId: adm.id,
+      meta: {
+        ipNumber: adm.ipNumber,
+        previousStatus: adm.status,
+        cancelledInvoiceId: ipdInvoice?.id ?? null,
+        cancelledReceiptNo: ipdInvoice?.receiptNo ?? null,
+        convertedAdvance: convertedAdvance.toFixed(2),
+        bedId: targetBed.id,
+        bedNo: targetBed.bedNo,
+        wardName: targetBed.ward.name,
+        reason: input.reason?.trim() || null,
+      },
+      ...ctx,
+    }, tx);
+  });
+
+  await publishLive([TOPICS.IPD, TOPICS.RECEPTION, TOPICS.INSURANCE, TOPICS.ADMIN], EVENTS.ADMISSION_OPENED);
+
+  return {
+    ipNumber: adm.ipNumber,
+    bedNo: targetBed.bedNo,
+    wardName: targetBed.ward.name,
+    convertedAdvance: convertedAdvance.toFixed(2),
+  };
+}
+
+/**
  * Nursing / observation notes for the stay - shift-handover text, not billed.
  *
  * APPEND-ONLY. There is deliberately no update and no delete here, and adding
