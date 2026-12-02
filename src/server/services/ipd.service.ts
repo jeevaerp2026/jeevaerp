@@ -911,6 +911,7 @@ async function reissueIpdInvoice(
   actor: AuthUser,
   admissionId: string,
   ctx: { ipAddress?: string; userAgent?: string },
+  overrideDiscountAmount?: number,
 ): Promise<void> {
   const adm = await prisma.admission.findUnique({
     where: { id: admissionId },
@@ -967,8 +968,11 @@ async function reissueIpdInvoice(
         { nursing: inv.items.some(isNursingLine) },
       ),
       // The discount was a decision taken at discharge about this stay. A
-      // corrected line is not a reason to quietly withdraw it.
-      discountAmount: Number(inv.discountAmount.toString()),
+      // corrected line is not a reason to quietly withdraw it unless explicitly
+      // overridden (e.g. removeStayDiscount).
+      discountAmount: overrideDiscountAmount !== undefined
+        ? overrideDiscountAmount
+        : Number(inv.discountAmount.toString()),
       // A stay's dates and charges always save: a total below what was recorded
       // as collected lowers the payment rather than refusing (owner, 1 Oct 2026 -
       // old offline stays are keyed in after the fact). See planPaymentTrim.
@@ -2777,6 +2781,188 @@ export async function correctStayBilling(
 }
 
 /**
+ * Remove the discount applied on the stay's IPD services invoice (never touches
+ * pharmacy or lab invoices — discounts in this hospital apply to services only).
+ * Re-issues the IPD invoice with discount ₹0.00 so the Detailed & Services bills
+ * recalculate cleanly and update invoice status (e.g. PAID -> PARTIALLY_PAID).
+ */
+export async function removeStayDiscount(
+  actor: AuthUser,
+  admissionId: string,
+  ctx: { ipAddress?: string; userAgent?: string },
+): Promise<void> {
+  await assertMayEditBills(actor);
+
+  const adm = await prisma.admission.findUnique({
+    where: { id: admissionId },
+    select: {
+      id: true, ipNumber: true, status: true, dischargedAt: true,
+      invoices: {
+        where: { source: "IPD", status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, receiptNo: true, discountAmount: true },
+      },
+    },
+  });
+  if (!adm) throw new ApiError(404, "Admission not found");
+
+  const inv = adm.invoices[0];
+  if (!inv || !adm.dischargedAt) {
+    throw new ApiError(400, "No final discharge bill on this stay yet — keep discount ₹0 during discharge.");
+  }
+
+  const oldDiscount = Number(inv.discountAmount.toString());
+  if (oldDiscount <= 0.009) {
+    throw new ApiError(400, "Stay discount is already ₹0.00.");
+  }
+
+  await reissueIpdInvoice(actor, admissionId, ctx, 0);
+
+  await logAudit(actor, {
+    action: "IPD_STAY_DISCOUNT_REMOVED",
+    targetTable: "Admission",
+    targetId: adm.id,
+    meta: {
+      ipNumber: adm.ipNumber,
+      invoiceId: inv.id,
+      receiptNo: inv.receiptNo,
+      oldDiscount: oldDiscount.toFixed(2),
+      newDiscount: "0.00",
+    },
+    ...ctx,
+  });
+
+  await publishLive([TOPICS.IPD, TOPICS.RECEPTION, TOPICS.INSURANCE, TOPICS.ADMIN], EVENTS.ADMISSION_CORRECTED);
+}
+
+/**
+ * Bring the stay balance to ₹0.00 (both after discharge and on an open stay).
+ *
+ * After discharge: settles any unpaid balance on the IPD invoice and any unpaid
+ * Pharmacy/Lab counter invoices on the stay. When `paidOn === "BILL_DATE"`, the
+ * recorded payment timestamps match the invoice/discharge date so today's Day
+ * Close cash drawer stays untouched during retrospective insurance adjustments.
+ *
+ * Before discharge: settles any unpaid Pharmacy/Lab counter bills and records an
+ * advance for any remaining stay balance so "Still to pay" becomes ₹0.00.
+ */
+export async function settleStayBalanceZero(
+  actor: AuthUser,
+  admissionId: string,
+  input: { mode: PaymentModeT; paidOn: PaidOn; reference?: string },
+  ctx: { ipAddress?: string; userAgent?: string },
+): Promise<{ totalSettled: string }> {
+  await assertMayEditBills(actor);
+
+  const adm = await prisma.admission.findUnique({
+    where: { id: admissionId },
+    select: {
+      id: true, ipNumber: true, status: true, dischargedAt: true,
+      invoices: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true, receiptNo: true, source: true, billDate: true, createdAt: true,
+          totalAmount: true,
+          payments: { select: { id: true, amount: true } },
+          refunds: { select: { amount: true } },
+        },
+      },
+    },
+  });
+  if (!adm) throw new ApiError(404, "Admission not found");
+
+  const closed = isClosed(adm.status as AdmissionStatusValue);
+  const now = new Date();
+  let totalSettled = 0;
+  const settledInvoices: { receiptNo: string; source: string; amount: string }[] = [];
+
+  for (const inv of adm.invoices) {
+    if (!closed && inv.source === "IPD") continue;
+    const paid = round2(
+      inv.payments.reduce((s, p) => round2(s + Number(p.amount.toString())), 0)
+      - inv.refunds.reduce((s, r) => round2(s + Number(r.amount.toString())), 0),
+    );
+    const due = round2(Number(inv.totalAmount.toString()) - paid);
+    if (due <= 0.009) continue;
+
+    const before = new Set(inv.payments.map((p) => p.id));
+    await recordPayments(
+      actor,
+      {
+        invoiceId: inv.id,
+        payments: [{
+          mode: input.mode,
+          amount: due,
+          reference: input.reference?.trim() || undefined,
+        }],
+      },
+      ctx,
+    );
+
+    if (input.paidOn === "BILL_DATE") {
+      const targetAt = inv.billDate ?? (inv.source === "IPD" ? adm.dischargedAt : null) ?? inv.createdAt;
+      const safeAt = targetAt.getTime() > now.getTime() ? now : targetAt;
+      const after = await prisma.payment.findMany({ where: { invoiceId: inv.id }, select: { id: true } });
+      const freshIds = after.map((x) => x.id).filter((id) => !before.has(id));
+      if (freshIds.length > 0) {
+        await prisma.payment.updateMany({ where: { id: { in: freshIds } }, data: { createdAt: safeAt } });
+        await prisma.invoice.update({ where: { id: inv.id }, data: { paidAt: safeAt } });
+      }
+    }
+
+    totalSettled = round2(totalSettled + due);
+    settledInvoices.push({ receiptNo: inv.receiptNo, source: inv.source, amount: due.toFixed(2) });
+  }
+
+  let advanceReceipt: string | null = null;
+  if (!closed) {
+    const sheet = await admissionSheet(admissionId);
+    const stayBalance = Number(sheet.balance);
+    if (stayBalance > 0.009) {
+      const adv = await addAdvance(
+        actor,
+        {
+          admissionId,
+          amount: stayBalance,
+          mode: input.mode,
+          reference: input.reference?.trim() || "Running balance settled",
+        },
+        ctx,
+      );
+      totalSettled = round2(totalSettled + stayBalance);
+      advanceReceipt = adv.advance.receiptNo;
+    }
+  }
+
+  if (settledInvoices.length === 0 && !advanceReceipt) {
+    throw new ApiError(400, "Balance is already ₹0.00.");
+  }
+
+  await logAudit(actor, {
+    action: "IPD_STAY_BALANCE_ZEROED",
+    targetTable: "Admission",
+    targetId: adm.id,
+    meta: {
+      ipNumber: adm.ipNumber,
+      closed,
+      mode: input.mode,
+      paidOn: input.paidOn,
+      totalSettled: totalSettled.toFixed(2),
+      invoices: settledInvoices,
+      ...(advanceReceipt ? { advanceReceipt } : {}),
+    },
+    ...ctx,
+  });
+
+  await publishLive([TOPICS.IPD, TOPICS.RECEPTION, TOPICS.INSURANCE, TOPICS.ADMIN], EVENTS.ADMISSION_CORRECTED);
+  await publishLive([TOPICS.RECEPTION, TOPICS.ADMIN], EVENTS.PAYMENT_TAKEN);
+
+  return { totalSettled: totalSettled.toFixed(2) };
+}
+
+/**
  * Nursing / observation notes for the stay - shift-handover text, not billed.
  *
  * APPEND-ONLY. There is deliberately no update and no delete here, and adding
@@ -3255,7 +3441,11 @@ export async function admissionSheet(admissionId: string): Promise<{
    * without first working out which kind of stay it is looking at.
    */
   claimTotal: string;
-  /** grandTotal − advanceTotal, floored at 0. What the family still owes today. */
+  /** Discount applied on the stay's IPD services invoice (0.00 before discharge or if none). */
+  ipdDiscount: string;
+  /** Active IPD services invoice id when discharged, or null. */
+  ipdInvoiceId: string | null;
+  /** netTotal − advanceTotal − ipdPaid, floored at 0. What the family still owes today. */
   balance: string;
 }> {
   const a = await prisma.admission.findUnique({
@@ -3284,9 +3474,14 @@ export async function admissionSheet(admissionId: string): Promise<{
       // family's hand have to say the same thing about the same stay.
       invoices: {
         where: { source: "IPD", status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
         select: {
+          id: true,
           source: true,
+          discountAmount: true,
+          totalAmount: true,
           payments: { select: { amount: true, reference: true } },
+          refunds: { select: { amount: true } },
           items: { select: { description: true } },
         },
       },
@@ -3424,13 +3619,16 @@ export async function admissionSheet(admissionId: string): Promise<{
   }));
   const claimBillsTotal = claimBills.reduce((s, b) => round2(s + Number(b.total)), 0);
   // On a discharged stay that has an IPD invoice, payments taken at the counter
-  // (beyond the advance adjustment) also reduce what is still to pay.
+  // (beyond the advance adjustment, net of refunds) also reduce what is still to pay.
   const ipdInvoice = a.invoices[0];
   const ipdPaid = ipdInvoice
-    ? ipdInvoice.payments
-        .filter((p) => !isAdvanceAdjustment(p.reference))
-        .reduce((s, p) => round2(s + Number(p.amount.toString())), 0)
+    ? takenOnStayBill(
+        ipdInvoice.payments.map((p) => ({ amount: Number(p.amount.toString()), reference: p.reference })),
+        ipdInvoice.refunds.map((r) => ({ amount: Number(r.amount.toString()) })),
+      )
     : 0;
+  const ipdDiscount = ipdInvoice ? Number(ipdInvoice.discountAmount.toString()) : 0;
+  const stayNetTotal = ipdInvoice ? Number(ipdInvoice.totalAmount.toString()) : grandTotal;
 
   return {
     admission: {
@@ -3464,9 +3662,11 @@ export async function admissionSheet(admissionId: string): Promise<{
     claimBills,
     claimBillsTotal: claimBillsTotal.toFixed(2),
     claimTotal: round2(grandTotal + claimBillsTotal).toFixed(2),
+    ipdDiscount: ipdDiscount.toFixed(2),
+    ipdInvoiceId: ipdInvoice?.id ?? null,
     // Never negative. An advance bigger than the bill is a REFUND owed, not a
     // negative debt that would quietly subtract from the day's takings.
-    balance: Math.max(0, round2(grandTotal - advanceTotal - ipdPaid)).toFixed(2),
+    balance: Math.max(0, round2(stayNetTotal - advanceTotal - ipdPaid)).toFixed(2),
   };
 }
 
@@ -4460,7 +4660,7 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
           refunds: { select: { amount: true } },
           items: {
             select: {
-              description: true, hsnSac: true, qty: true, unitPrice: true, amount: true,
+              description: true, hsnSac: true, qty: true, unitPrice: true, amount: true, gstRatePct: true,
               batch: { select: { batchNo: true, expiryDate: true } },
             },
           },
@@ -4628,15 +4828,22 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
       // add up to above its taxable value - rounding included - so lines, less
       // discount, plus GST lands on the bill's own total to the paisa.
       const printed = inv.items.reduce((s, it) => round2(s + num(it.amount)), 0);
-      counterDiscount = round2(counterDiscount + round2(printed - num(inv.taxableAmount)));
-      counterGst = round2(counterGst + num(inv.cgstAmount) + num(inv.sgstAmount));
+      const rawInvDisc = round2(printed - num(inv.taxableAmount));
+      const invDiscount = Math.abs(rawInvDisc) >= 0.01 ? rawInvDisc : 0;
+      counterDiscount = round2(counterDiscount + invDiscount);
+      const invTax = round2(num(inv.cgstAmount) + num(inv.sgstAmount));
+      counterGst = round2(counterGst + invTax);
       // A bill the window left a paisa short on reads as PAID (see `status`),
       // and must not come back as a balance here either. Per bill, so three
       // such bills on one stay do not add up to a debt none of them has.
       const short = round2(total - paid);
       if (short > 0 && isSettled(short)) paiseShort = round2(paiseShort + short);
       const bucket = inv.source === "PHARMACY" ? "PHARMACY" : inv.source === "LAB" ? "LAB" : "SERVICES";
-      roundOffBy[bucket] = round2(roundOffBy[bucket] + roundOffOf(inv));
+      const invRoundOff = roundOffOf(inv);
+      const foldPharmacyTax = inv.source === "PHARMACY" && inv.items.length > 0 && (invTax > 0 || invRoundOff !== 0);
+      if (!foldPharmacyTax) {
+        roundOffBy[bucket] = round2(roundOffBy[bucket] + invRoundOff);
+      }
       // PART only where something was paid AND something is still owed - a
       // rounding-sized remainder must not print as a debt.
       const status: BillPaidStatus =
@@ -4649,7 +4856,34 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
 
       const section = SECTION_OF[inv.source] ?? "SERVICES";
       const lineDate = clampDate(effectiveBillDate(inv)).toISOString();
-      for (const it of inv.items) {
+
+      // Fold pharmacy GST & round-off directly into the PHARMACY CHARGES lines so the
+      // Pharmacy section subtotal equals the Pharmacy invoice total shown in
+      // "Bills included in this statement" without printing a separate GST row.
+      let foldedAmounts: number[] | null = null;
+      if (foldPharmacyTax) {
+        const targetSum = round2(total + invDiscount);
+        const weights = inv.items.map((it) => {
+          const baseAmt = num(it.amount);
+          const ratePct = num((it as { gstRatePct?: { toString(): string } | null }).gstRatePct);
+          return ratePct > 0 ? round2(baseAmt * (1 + ratePct / 100)) : baseAmt;
+        });
+        const weightSum = weights.reduce((s, w) => round2(s + w), 0);
+        if (weightSum > 0) {
+          let running = 0;
+          foldedAmounts = weights.map((w, idx) => {
+            if (idx === weights.length - 1) return round2(targetSum - running);
+            const amt = round2((w / weightSum) * targetSum);
+            running = round2(running + amt);
+            return amt;
+          });
+        }
+      }
+
+      for (let idx = 0; idx < inv.items.length; idx++) {
+        const it = inv.items[idx];
+        const lineAmt = foldedAmounts ? foldedAmounts[idx] : num(it.amount);
+        const lineRate = foldedAmounts && it.qty > 0 ? round2(lineAmt / it.qty) : num(it.unitPrice);
         bySection.set(section, [
           ...(bySection.get(section) ?? []),
           {
@@ -4668,7 +4902,7 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
             expiry: it.batch?.expiryDate
               ? `${String(it.batch.expiryDate.getMonth() + 1).padStart(2, "0")}/${it.batch.expiryDate.getFullYear()}`
               : null,
-            rate: m2(num(it.unitPrice)), qty: it.qty, amount: m2(num(it.amount)),
+            rate: m2(lineRate), qty: it.qty, amount: m2(lineAmt),
             paidStatus: status,
           },
         ]);

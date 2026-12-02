@@ -1111,43 +1111,21 @@ export async function cancelInvoice(
 ): Promise<InvoiceDTO> {
   if (!input.reason?.trim()) throw new ApiError(400, "A cancellation reason is required");
 
-  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const meta = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const inv = await tx.invoice.findUnique({
       where: { id: input.invoiceId },
       select: {
-        id: true, receiptNo: true, status: true, notes: true,
-        // Only the lines that moved stock. A batch is what a dispensed line
-        // carries; a consultation or a lab line has none and reverses nothing.
-        items: { where: { batchId: { not: null } }, select: { batchId: true, qty: true } },
+        id: true, receiptNo: true, status: true, notes: true, source: true, admissionId: true,
+        items: { select: { batchId: true, qty: true, labTestId: true } },
       },
     });
     if (!inv) throw new ApiError(404, "Invoice not found");
     if (inv.status === "CANCELLED") throw new ApiError(400, "This invoice is already cancelled");
 
     // ── VOIDING A PHARMACY BILL PUTS THE MEDICINE BACK ON THE SHELF ──
-    //
-    // The sale decremented the batch FEFO picked from and wrote a DISPENSE row
-    // against it. Voiding used to undo the money and nothing else, so a sale
-    // billed to the wrong patient - or handed back across the counter, which is
-    // the ordinary reason this counter voids at all - left the strip physically
-    // on the shelf and missing from the system. The next FEFO pick could not see
-    // it, the stock sheet under-counted it, and the only correction was a
-    // pharmacist remembering to type a manual adjustment with the right batch
-    // and the right quantity.
-    //
-    // REVERSED OFF THE INVOICE LINES, NOT OFF THE LEDGER. A DISPENSE row carries
-    // no invoice reference, so the ledger cannot say which movements belong to
-    // this bill. The line can: it holds the exact batch it was dispensed from
-    // and keeps that link through a bill edit. So what goes back is what the
-    // bill currently says - which is what this patient was actually charged for.
-    //
-    // A RETURN row per line, mirroring the DISPENSE row per line the sale wrote,
-    // stamped with the receipt so a batch's history reads as a pair. Cancelling
-    // an already-cancelled bill is refused above, which is what stops the same
-    // batch being credited twice.
-    const returnedUnits = inv.items.reduce((n: number, l: { qty: number }) => n + l.qty, 0);
-    for (const line of inv.items) {
-      if (!line.batchId) continue;
+    const batchItems = inv.items.filter((i): i is { batchId: string; qty: number; labTestId: string | null } => Boolean(i.batchId));
+    const returnedUnits = batchItems.reduce((n: number, l: { qty: number }) => n + l.qty, 0);
+    for (const line of batchItems) {
       await tx.stockBatch.update({ where: { id: line.batchId }, data: { quantity: { increment: line.qty } } });
       await tx.stockTransaction.create({
         data: {
@@ -1158,8 +1136,50 @@ export async function cancelInvoice(
       });
     }
 
-    // Release the lab tests so they can be billed again on a corrected invoice.
+    const labTestIds = [...new Set(inv.items.map((i) => i.labTestId).filter((id): id is string => Boolean(id)))];
+
+    // Release the invoice item links first.
     await tx.invoiceItem.updateMany({ where: { invoiceId: inv.id }, data: { labTestId: null } });
+
+    // If this was a LAB bill attached to an IP stay, cancelling it from the stay
+    // must also remove its pending empty LabTests (and detach any completed ones from
+    // the stay) so detailedBillData does not pull them back in as unbilled draft lines.
+    let deletedPendingTests = 0;
+    let detachedCompletedTests = 0;
+    if (inv.source === "LAB" && labTestIds.length > 0) {
+      const linkedTests = await tx.labTest.findMany({
+        where: { id: { in: labTestIds } },
+        select: { id: true, status: true, admissionId: true, _count: { select: { results: true } } },
+      });
+      const stayTests = inv.admissionId
+        ? linkedTests
+        : linkedTests.filter((t) => t.admissionId !== null);
+
+      const pendingEmptyIds = stayTests
+        .filter((t) => t.status === "PENDING" && t._count.results === 0)
+        .map((t) => t.id);
+      const completedStayIds = stayTests
+        .filter((t) => !(t.status === "PENDING" && t._count.results === 0) && t.admissionId !== null)
+        .map((t) => t.id);
+
+      if (pendingEmptyIds.length > 0) {
+        await tx.prescriptionUploadLab.updateMany({
+          where: { labTestId: { in: pendingEmptyIds } },
+          data: { labTestId: null },
+        });
+        await tx.labTest.deleteMany({
+          where: { id: { in: pendingEmptyIds } },
+        });
+        deletedPendingTests = pendingEmptyIds.length;
+      }
+      if (completedStayIds.length > 0) {
+        await tx.labTest.updateMany({
+          where: { id: { in: completedStayIds } },
+          data: { admissionId: null },
+        });
+        detachedCompletedTests = completedStayIds.length;
+      }
+    }
 
     await tx.invoice.update({
       where: { id: inv.id },
@@ -1172,16 +1192,29 @@ export async function cancelInvoice(
 
     await logAudit(actor, {
       action: "INVOICE_CANCELLED", targetTable: "Invoice", targetId: inv.id,
-      // The units that went back on the shelf ride along, so "what did voiding
-      // this bill return, and who did it" is answerable from the bill's own
-      // audit row rather than by matching timestamps against the stock ledger.
       meta: {
         reason: input.reason.trim(),
         ...(returnedUnits > 0 ? { stockReturned: returnedUnits } : {}),
+        ...(deletedPendingTests > 0 ? { deletedPendingTests } : {}),
+        ...(detachedCompletedTests > 0 ? { detachedCompletedTests } : {}),
       },
       ...ctx,
     }, tx);
+
+    return { source: inv.source, admissionId: inv.admissionId, labChanged: deletedPendingTests > 0 || detachedCompletedTests > 0 };
   });
+
+  const topics = [
+    TOPICS.RECEPTION,
+    TOPICS.ADMIN,
+    ...(meta.admissionId ? [TOPICS.IPD, TOPICS.INSURANCE] : []),
+    ...(meta.source === "LAB" ? [TOPICS.LABS] : []),
+    ...(meta.source === "PHARMACY" ? [TOPICS.PHARMACY] : []),
+  ];
+  await publishLive(topics, EVENTS.INVOICE_RAISED);
+  if (meta.labChanged) {
+    await publishLive([TOPICS.LABS, TOPICS.IPD], EVENTS.LAB_ORDERED, 0);
+  }
 
   return getInvoice(input.invoiceId);
 }

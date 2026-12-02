@@ -18,6 +18,7 @@ import { bedLabel } from "@/lib/beds";
 import { EditBillDialog, useBillEditing } from "@/components/portal/billing/edit-bill-dialog";
 import { PatientHistoryPanel } from "@/components/portal/ipd/patient-history-panel";
 import { ForgottenBillsPanel } from "@/components/portal/ipd/forgotten-bills-panel";
+import { CancelCounterBillDialog, RemoveDiscountDialog, ZeroBalanceDialog, type CounterBillForCancel } from "@/components/portal/ipd/stay-quick-actions";
 import { StatusPill, NewClaim, type ClaimPrefill } from "@/components/portal/insurance/claims-board";
 // The same rule the desk's worklist uses to decide a stay still owes a claim.
 import { authorisedAmount, excessOver, needsFinalClaim, openPreAuth, openFinalClaim } from "@/lib/final-claim";
@@ -77,6 +78,8 @@ interface Sheet {
   claimBills: { id: string; receiptNo: string; source: string; total: string; createdAt: string }[];
   claimBillsTotal: string;
   claimTotal: string;
+  ipdDiscount?: string;
+  ipdInvoiceId?: string | null;
   balance: string;
   /** EVERY counter bill on the stay, paid ones included - what the tab lists.
    *  outstandingBills drops a bill as soon as it is settled; this does not, so
@@ -167,6 +170,9 @@ export default function AdmissionSheetPage() {
   // server enforces it inside updateInvoice, this only draws the button.
   const { canEdit } = useBillEditing();
   const [editingBillId, setEditingBillId] = useState<string | null>(null);
+  const [cancellingBill, setCancellingBill] = useState<CounterBillForCancel | null>(null);
+  const [removeDiscountOpen, setRemoveDiscountOpen] = useState(false);
+  const [zeroBalanceOpen, setZeroBalanceOpen] = useState(false);
 
   // ── THE THREE FIGURES THAT WERE NOT LINES ──
   //
@@ -1397,13 +1403,20 @@ export default function AdmissionSheetPage() {
                       Bill
                     </a>
                     {canEdit && (
-                      <button onClick={() => setEditingBillId(b.id)}
-                        title={Number(b.paid) > 0
-                          ? `Correct this bill — ₹${money(b.paid)} already collected`
-                          : "Correct this bill's date, lines or amount"}
-                        className={`rounded-lg border border-[var(--p-border)] px-2 py-1 text-[12px] font-medium ${tone.btn}`}>
-                        Edit
-                      </button>
+                      <>
+                        <button onClick={() => setEditingBillId(b.id)}
+                          title={Number(b.paid) > 0
+                            ? `Correct this bill — ₹${money(b.paid)} already collected`
+                            : "Correct this bill's date, lines or amount"}
+                          className={`rounded-lg border border-[var(--p-border)] px-2 py-1 text-[12px] font-medium ${tone.btn}`}>
+                          Edit
+                        </button>
+                        <button onClick={() => setCancellingBill({ id: b.id, receiptNo: b.receiptNo, source: b.source, total: b.total, paid: b.paid })}
+                          title="Cancel this bill and remove it from the stay & final bill"
+                          className="rounded-lg border border-[var(--p-rose)]/30 px-2 py-1 text-[12px] font-medium text-[var(--p-rose)] hover:bg-[var(--p-rose-soft)]">
+                          Cancel
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -1663,6 +1676,12 @@ export default function AdmissionSheetPage() {
               <span className="text-[14px] font-semibold text-[var(--p-ink)]">Total so far</span>
               <span className="font-mono text-[18px] font-bold text-[var(--p-ink)]">₹{money(sheet.claimTotal ?? sheet.grandTotal)}</span>
             </div>
+            {Number(sheet.ipdDiscount ?? 0) > 0 && (
+              <div className="flex items-center justify-between text-[13.5px]">
+                <span className="text-[var(--p-muted)]">Services discount</span>
+                <span className="font-mono font-semibold text-[var(--p-rose)]">−₹{money(sheet.ipdDiscount!)}</span>
+              </div>
+            )}
             {Number(sheet.claimBillsTotal ?? 0) > 0 && (
               <p className="text-[12px] leading-relaxed text-[var(--p-muted)]">
                 Includes ₹{money(sheet.claimBillsTotal)} of pharmacy and lab billed to the insurer.
@@ -1702,17 +1721,43 @@ export default function AdmissionSheetPage() {
                     ))}
                   </div>
                 )}
+              </>
+            )}
+            {(Number(sheet.advanceTotal) > 0 || (discharged && Number(sheet.balance) > 0) || Number(sheet.ipdDiscount ?? 0) > 0) && (
+              <>
                 <div className="flex items-center justify-between rounded-lg bg-[var(--p-teal-soft)] px-3 py-2.5">
                   <span className="text-[14px] font-bold text-[var(--p-ink)]">Still to pay</span>
                   <span className="font-mono text-[20px] font-bold text-[var(--p-teal-deep)]">₹{money(sheet.balance)}</span>
                 </div>
-                {Number(sheet.advanceTotal) > Number(sheet.grandTotal) && (
+                {Number(sheet.advanceTotal) > Math.max(0, Number(sheet.grandTotal) - Number(sheet.ipdDiscount ?? 0)) && (
                   <p className="rounded-lg bg-[var(--p-amber-soft)] px-3 py-2 text-[12px] leading-relaxed text-[#8a6414]">
-                    <b>The advance is larger than the bill.</b> ₹{money(String(Number(sheet.advanceTotal) - Number(sheet.grandTotal)))} must
+                    <b>The advance is larger than the bill.</b> ₹{money(String(Number(sheet.advanceTotal) - Math.max(0, Number(sheet.grandTotal) - Number(sheet.ipdDiscount ?? 0))))} must
                     be <b>refunded</b> at discharge - not kept.
                   </p>
                 )}
               </>
+            )}
+            {canEdit && ((discharged && Number(sheet.ipdDiscount ?? 0) > 0) || Number(sheet.balance) > 0 || Number(sheet.outstandingTotal) > 0) && (
+              <div className="space-y-2 border-t border-[var(--p-border)] pt-2.5">
+                {discharged && Number(sheet.ipdDiscount ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRemoveDiscountOpen(true)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--p-border)] bg-white px-3 py-2 text-[12.5px] font-semibold text-[var(--p-ink)] transition-colors hover:border-[var(--p-ink)]"
+                  >
+                    Remove discount (−₹{money(sheet.ipdDiscount!)})
+                  </button>
+                )}
+                {(Number(sheet.balance) > 0 || Number(sheet.outstandingTotal) > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => setZeroBalanceOpen(true)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--p-teal)] bg-[var(--p-teal-soft)] px-3 py-2 text-[12.5px] font-semibold text-[var(--p-teal-deep)] transition-colors hover:bg-[var(--p-teal)] hover:text-white"
+                  >
+                    <Icon name="check" size={13} /> Make balance ₹0
+                  </button>
+                )}
+              </div>
             )}
             <p className="text-[12px] leading-relaxed text-[var(--p-muted)]">
               {discharged
@@ -2121,6 +2166,51 @@ export default function AdmissionSheetPage() {
           block={repeat.block} message={repeat.message} busy={busy}
           onConfirm={() => repeat.retry()}
           onClose={() => setRepeat(null)}
+        />
+      )}
+
+      {cancellingBill && (
+        <CancelCounterBillDialog
+          bill={cancellingBill}
+          onClose={() => setCancellingBill(null)}
+          onDone={(msg) => {
+            setCancellingBill(null);
+            setFlash(msg);
+            load();
+            loadHistory();
+          }}
+        />
+      )}
+
+      {removeDiscountOpen && (
+        <RemoveDiscountDialog
+          admissionId={a.id}
+          ipNumber={a.ipNumber}
+          discountAmount={sheet.ipdDiscount ?? "0"}
+          onClose={() => setRemoveDiscountOpen(false)}
+          onDone={(msg) => {
+            setRemoveDiscountOpen(false);
+            setFlash(msg);
+            load();
+            loadHistory();
+          }}
+        />
+      )}
+
+      {zeroBalanceOpen && (
+        <ZeroBalanceDialog
+          admissionId={a.id}
+          ipNumber={a.ipNumber}
+          discharged={discharged}
+          stayBalance={sheet.balance}
+          counterDue={sheet.outstandingTotal}
+          onClose={() => setZeroBalanceOpen(false)}
+          onDone={(msg) => {
+            setZeroBalanceOpen(false);
+            setFlash(msg);
+            load();
+            loadHistory();
+          }}
         />
       )}
     </PortalScroll>

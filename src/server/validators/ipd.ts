@@ -285,3 +285,9 @@ export const serviceChargePricesSchema = z.object({
     })
   ).min(1),
 });
+
+export const zeroBalanceSchema = z.object({
+  mode: z.enum(["CASH", "UPI", "CARD", "NETBANKING", "OTHER"]).default("CASH"),
+  paidOn: z.enum(["BILL_DATE", "TODAY"]).default("BILL_DATE"),
+  reference: z.string().trim().max(80).optional(),
+});

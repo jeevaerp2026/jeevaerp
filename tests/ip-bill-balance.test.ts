@@ -177,12 +177,14 @@ describe("the IP bill on a stay paid in full", () => {
     expect(bill.netPayable).toBe("0.00");
   });
 
-  it("carries a paid pharmacy bill's GST, so the Net Amount matches what was received", async () => {
-    // The lines print at Rs 1,130 before tax; the window took the bill's
-    // Rs 1,186.50 total. The sheet's Net must include the Rs 56.50 too.
+  it("carries a paid pharmacy bill's GST inside PHARMACY CHARGES, so section total and Net Amount match what was received", async () => {
+    // The lines print at Rs 1,186.50 tax-inclusive so the Pharmacy section matches
+    // the Pharmacy invoice total and no separate GST line is shown.
     db.admission = stay({ cashAtDischarge: 55000, orphanRx: false, pharmacyGst: 56.5 });
     const bill = await detailedBillData("adm1");
-    expect(bill.gst).toBe("56.50");
+    const pharmacy = bill.groups.find((g) => g.title === "PHARMACY CHARGES")!;
+    expect(pharmacy.total).toBe("1186.50");
+    expect(bill.gst).toBe("0.00");
     expect(bill.netBill).toBe("71186.50");
     expect(bill.netPayable).toBe("0.00");
   });
