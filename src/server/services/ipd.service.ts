@@ -5337,8 +5337,28 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
     // `at` was only ever a sort key; it is not part of the printed row.
     .map(({ at: _at, ...row }) => row);
 
+  // Respect manual ward corrections made via Edit stay billing (where BedStay.wardName /
+  // wardNameAtAdmit were updated without changing the physical bed FK) so Room Info matches
+  // the billed ward instead of sticking to the initial admission bed's ward.
+  const lastBedLeg = a.bedStays[a.bedStays.length - 1];
+  const activeWardName = lastBedLeg?.wardName?.trim() || a.wardNameAtAdmit || a.bed?.ward?.name;
+  const wardOverridden = Boolean(
+    activeWardName &&
+    a.bed?.ward?.name &&
+    activeWardName.toLowerCase() !== a.bed.ward.name.toLowerCase(),
+  );
+  let activeFloor = a.bed?.ward?.floor ?? null;
+  if (wardOverridden && activeWardName) {
+    const matchedWard = await prisma.ward.findFirst({
+      where: { name: { equals: activeWardName, mode: "insensitive" } },
+      select: { floor: true },
+    });
+    activeFloor = matchedWard?.floor ?? null;
+  }
+  const activeBedNo = wardOverridden ? null : a.bed?.bedNo;
+
   /** "2ND FLOOR/PICU/203" - blank segments dropped rather than left as //. */
-  const roomInfo = [a.bed?.ward?.floor, a.bed?.ward?.name ?? a.wardNameAtAdmit, a.bed?.bedNo]
+  const roomInfo = [activeFloor, activeWardName, activeBedNo]
     .filter((x) => x && String(x).trim())
     .join("/");
 
@@ -5359,11 +5379,11 @@ export async function detailedBillData(admissionId: string): Promise<DetailedBil
       ipNumber: a.ipNumber,
       doctor: a.doctor.name,
       department: a.doctor.department,
-      ward: a.wardNameAtAdmit,
-      bedNo: a.bed?.bedNo ?? "-",
+      ward: activeWardName || a.wardNameAtAdmit,
+      bedNo: activeBedNo ?? "-",
       admittedAt: a.admittedAt.toISOString(),
       dischargedAt: a.dischargedAt?.toISOString() ?? null,
-      roomInfo: roomInfo || a.wardNameAtAdmit,
+      roomInfo: roomInfo || activeWardName || a.wardNameAtAdmit,
       // Printed as the stay actually ended. A LAMA or an EXPIRED discharge is
       // not "DISCHARGE", and a bill that says otherwise is a false record of a
       // thing an insurer and a family both remember clearly.
